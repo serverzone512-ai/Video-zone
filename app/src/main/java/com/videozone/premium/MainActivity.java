@@ -19,6 +19,7 @@ import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.appopen.AppOpenAd;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
@@ -41,6 +42,8 @@ public class MainActivity extends Activity {
         "ca-app-pub-4608859826605309/2262732955",
         "ca-app-pub-4608859826605309/9267125001"
     };
+    // App Open ad: shown once when the app starts.
+    private static final String APP_OPEN_ID = "ca-app-pub-4608859826605309/5318260806";
     // TODO: replace with the real Full Screen (interstitial) ad unit ID when available.
     // Until then this is Google's test interstitial.
     private static final String INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
@@ -104,6 +107,7 @@ public class MainActivity extends Activity {
             homeBanner.loadAd(new AdRequest.Builder().build());
             bottomBanner.loadAd(new AdRequest.Builder().build());
             for (int i = 0; i < REWARDED_IDS.length; i++) loadRewardedAd(i);
+            loadAndShowAppOpenAd();
             loadInterstitialAd();
         }));
     }
@@ -130,6 +134,16 @@ public class MainActivity extends Activity {
                         rewardedAds[i] = null;
                         loadingRewarded[i] = false;
                     }
+                });
+    }
+
+    private void loadAndShowAppOpenAd() {
+        AppOpenAd.load(this, APP_OPEN_ID, new AdRequest.Builder().build(),
+                new AppOpenAd.AppOpenAdLoadCallback() {
+                    @Override public void onAdLoaded(AppOpenAd ad) {
+                        if (!isFinishing() && !isDestroyed()) ad.show(MainActivity.this);
+                    }
+                    @Override public void onAdFailedToLoad(LoadAdError error) { }
                 });
     }
 
