@@ -3,6 +3,7 @@ package com.videozone.premium;
 import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -26,18 +27,31 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 public class MainActivity extends Activity {
     // ===== AD UNIT IDs =====
     // Real ad unit IDs. Do not tap your own ads while testing (AdMob can ban the account).
-    private static final String BANNER_ID       = "ca-app-pub-4608859826605309/5272039674";
-    private static final String REWARDED_ID     = "ca-app-pub-4608859826605309/9267125001";
+    // 3 banner ad units (home screen shows all 3; category screens show 2).
+    private static final String[] BANNER_IDS = {
+        "ca-app-pub-4608859826605309/5272039674",
+        "ca-app-pub-4608859826605309/5857141841",
+        "ca-app-pub-4608859826605309/1715938048"
+    };
+    // 5 rewarded ad units: Demo Video 1..5 in the Reward Ads folder use these in order.
+    private static final String[] REWARDED_IDS = {
+        "ca-app-pub-4608859826605309/9292330683",
+        "ca-app-pub-4608859826605309/5627262891",
+        "ca-app-pub-4608859826605309/3179007615",
+        "ca-app-pub-4608859826605309/2262732955",
+        "ca-app-pub-4608859826605309/9267125001"
+    };
     // TODO: replace with the real Full Screen (interstitial) ad unit ID when available.
     // Until then this is Google's test interstitial.
     private static final String INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
 
     private WebView webView;
     private AdView topBanner;
+    private AdView homeBanner;
     private AdView bottomBanner;
-    private RewardedAd rewardedAd;
+    private final RewardedAd[] rewardedAds = new RewardedAd[5];
+    private final boolean[] loadingRewarded = new boolean[5];
     private InterstitialAd interstitialAd;
-    private boolean loadingRewarded = false;
     private boolean loadingInterstitial = false;
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -59,7 +73,7 @@ public class MainActivity extends Activity {
             return insets;
         });
 
-        topBanner = createBanner();
+        topBanner = createBanner(BANNER_IDS[0]);
         root.addView(topBanner, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -73,7 +87,11 @@ public class MainActivity extends Activity {
         root.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        bottomBanner = createBanner();
+        homeBanner = createBanner(BANNER_IDS[1]);
+        root.addView(homeBanner, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        bottomBanner = createBanner(BANNER_IDS[2]);
         root.addView(bottomBanner, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -83,33 +101,34 @@ public class MainActivity extends Activity {
 
         MobileAds.initialize(this, status -> runOnUiThread(() -> {
             topBanner.loadAd(new AdRequest.Builder().build());
+            homeBanner.loadAd(new AdRequest.Builder().build());
             bottomBanner.loadAd(new AdRequest.Builder().build());
-            loadRewardedAd();
+            for (int i = 0; i < REWARDED_IDS.length; i++) loadRewardedAd(i);
             loadInterstitialAd();
         }));
     }
 
-    private AdView createBanner() {
+    private AdView createBanner(String unitId) {
         AdView adView = new AdView(this);
-        adView.setAdUnitId(BANNER_ID);
+        adView.setAdUnitId(unitId);
         int widthDp = (int) (getResources().getDisplayMetrics().widthPixels /
                 getResources().getDisplayMetrics().density);
         adView.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, widthDp));
         return adView;
     }
 
-    private void loadRewardedAd() {
-        if (loadingRewarded || rewardedAd != null) return;
-        loadingRewarded = true;
-        RewardedAd.load(this, REWARDED_ID, new AdRequest.Builder().build(),
+    private void loadRewardedAd(final int i) {
+        if (loadingRewarded[i] || rewardedAds[i] != null) return;
+        loadingRewarded[i] = true;
+        RewardedAd.load(this, REWARDED_IDS[i], new AdRequest.Builder().build(),
                 new RewardedAdLoadCallback() {
                     @Override public void onAdLoaded(RewardedAd ad) {
-                        rewardedAd = ad;
-                        loadingRewarded = false;
+                        rewardedAds[i] = ad;
+                        loadingRewarded[i] = false;
                     }
                     @Override public void onAdFailedToLoad(LoadAdError error) {
-                        rewardedAd = null;
-                        loadingRewarded = false;
+                        rewardedAds[i] = null;
+                        loadingRewarded[i] = false;
                     }
                 });
     }
@@ -131,20 +150,24 @@ public class MainActivity extends Activity {
     }
 
     private class AdBridge {
-        @JavascriptInterface public void showRewardedAd() {
+        @JavascriptInterface public void setHome(final boolean home) {
+            runOnUiThread(() -> homeBanner.setVisibility(home ? View.VISIBLE : View.GONE));
+        }
+
+        @JavascriptInterface public void showRewardedAd(final int index) {
             runOnUiThread(() -> {
-                if (rewardedAd == null) {
+                final int i = Math.max(0, Math.min(index, REWARDED_IDS.length - 1));
+                if (rewardedAds[i] == null) {
                     Toast.makeText(MainActivity.this,
                             "Ad is loading. Please try again in a moment.", Toast.LENGTH_SHORT).show();
-                    loadRewardedAd();
+                    loadRewardedAd(i);
                     return;
                 }
-                RewardedAd adToShow = rewardedAd;
-                rewardedAd = null;
-                // Load the next ad only after this one is closed (or fails to show).
+                RewardedAd adToShow = rewardedAds[i];
+                rewardedAds[i] = null;
                 adToShow.setFullScreenContentCallback(new FullScreenContentCallback() {
-                    @Override public void onAdDismissedFullScreenContent() { loadRewardedAd(); }
-                    @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadRewardedAd(); }
+                    @Override public void onAdDismissedFullScreenContent() { loadRewardedAd(i); }
+                    @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadRewardedAd(i); }
                 });
                 adToShow.show(MainActivity.this, rewardItem ->
                         Toast.makeText(MainActivity.this,
@@ -173,6 +196,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         if (topBanner != null) topBanner.pause();
+        if (homeBanner != null) homeBanner.pause();
         if (bottomBanner != null) bottomBanner.pause();
         super.onPause();
     }
@@ -180,11 +204,13 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (topBanner != null) topBanner.resume();
+        if (homeBanner != null) homeBanner.resume();
         if (bottomBanner != null) bottomBanner.resume();
     }
 
     @Override protected void onDestroy() {
         if (topBanner != null) topBanner.destroy();
+        if (homeBanner != null) homeBanner.destroy();
         if (bottomBanner != null) bottomBanner.destroy();
         if (webView != null) webView.destroy();
         super.onDestroy();

@@ -121,6 +121,7 @@ function route(){
   stop();
   var k=location.hash.slice(1);
   if(CATS[k])cat(k);else home();
+  if(window.AndroidAds&&AndroidAds.setHome)AndroidAds.setHome(!CATS[k]);
   window.scrollTo(0,0);
 }
 function fmt(s){return Math.floor(s/60)+':'+('0'+Math.floor(s%60)).slice(-2);}
@@ -145,7 +146,7 @@ document.addEventListener('click',function(e){
   var g=e.target.closest('[data-go]');
   if(g){location.hash=g.getAttribute('data-go');if(!g.getAttribute('data-go'))history.replaceState(null,'',location.pathname);route();return;}
   var p=e.target.closest('[data-play]');
-  if(p){var a=p.getAttribute('data-play').split(':');if(window.AndroidAds){if(a[0]==='reward'){AndroidAds.showRewardedAd();}else{AndroidAds.showInterstitialAd();}}else{start(a[0],+a[1]);}}
+  if(p){var a=p.getAttribute('data-play').split(':');if(window.AndroidAds){if(a[0]==='reward'){AndroidAds.showRewardedAd(+a[1]);}else{AndroidAds.showInterstitialAd();}}else{start(a[0],+a[1]);}}
 });
 document.getElementById('pclose').onclick=stop;
 window.addEventListener('hashchange',route);
