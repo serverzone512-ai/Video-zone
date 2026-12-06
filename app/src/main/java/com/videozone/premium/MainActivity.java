@@ -25,11 +25,11 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 
 public class MainActivity extends Activity {
     // ===== AD UNIT IDs =====
-    // Currently Google's official TEST ad units (safe to click while testing).
-    // When ready to publish, replace with YOUR real ad unit IDs from AdMob
-    // (format: ca-app-pub-4608859826605309/XXXXXXXXXX).
-    private static final String BANNER_ID       = "ca-app-pub-3940256099942544/6300978111";
-    private static final String REWARDED_ID     = "ca-app-pub-3940256099942544/5224354917";
+    // Real ad unit IDs. Do not tap your own ads while testing (AdMob can ban the account).
+    private static final String BANNER_ID       = "ca-app-pub-4608859826605309/5272039674";
+    private static final String REWARDED_ID     = "ca-app-pub-4608859826605309/9267125001";
+    // TODO: replace with the real Full Screen (interstitial) ad unit ID when available.
+    // Until then this is Google's test interstitial.
     private static final String INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
 
     private WebView webView;
