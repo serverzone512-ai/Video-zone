@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private final RewardedAd[] rewardedAds = new RewardedAd[5];
     private final boolean[] loadingRewarded = new boolean[5];
     private final String[] lastError = new String[5];
+    private boolean initDone = false;
     private InterstitialAd interstitialAd;
     private boolean loadingInterstitial = false;
 
@@ -103,7 +104,10 @@ public class MainActivity extends Activity {
         root.requestApplyInsets();
         webView.loadUrl("file:///android_asset/index.html");
 
+        // Start loading right away; do not wait for the init callback.
+        for (int i = 0; i < REWARDED_IDS.length; i++) loadRewardedAd(i);
         MobileAds.initialize(this, status -> runOnUiThread(() -> {
+            initDone = true;
             topBanner.loadAd(new AdRequest.Builder().build());
             homeBanner.loadAd(new AdRequest.Builder().build());
             bottomBanner.loadAd(new AdRequest.Builder().build());
@@ -177,7 +181,7 @@ public class MainActivity extends Activity {
                 if (rewardedAds[i] == null) {
                     String msg = lastError[i] != null
                             ? "Reward ad " + (i + 1) + " failed to load (" + lastError[i] + ")"
-                            : "Ad is loading. Please try again in a moment.";
+                            : "Ad not ready yet (v1.1, loading=" + loadingRewarded[i] + ", sdkInit=" + initDone + ")";
                     Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
                     loadRewardedAd(i);
                     return;
