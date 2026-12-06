@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private AdView bottomBanner;
     private final RewardedAd[] rewardedAds = new RewardedAd[5];
     private final boolean[] loadingRewarded = new boolean[5];
+    private final String[] lastError = new String[5];
     private InterstitialAd interstitialAd;
     private boolean loadingInterstitial = false;
 
@@ -128,10 +129,12 @@ public class MainActivity extends Activity {
                 new RewardedAdLoadCallback() {
                     @Override public void onAdLoaded(RewardedAd ad) {
                         rewardedAds[i] = ad;
+                        lastError[i] = null;
                         loadingRewarded[i] = false;
                     }
                     @Override public void onAdFailedToLoad(LoadAdError error) {
                         rewardedAds[i] = null;
+                        lastError[i] = "code " + error.getCode() + ": " + error.getMessage();
                         loadingRewarded[i] = false;
                     }
                 });
@@ -172,8 +175,10 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 final int i = Math.max(0, Math.min(index, REWARDED_IDS.length - 1));
                 if (rewardedAds[i] == null) {
-                    Toast.makeText(MainActivity.this,
-                            "Ad is loading. Please try again in a moment.", Toast.LENGTH_SHORT).show();
+                    String msg = lastError[i] != null
+                            ? "Reward ad " + (i + 1) + " failed to load (" + lastError[i] + ")"
+                            : "Ad is loading. Please try again in a moment.";
+                    Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
                     loadRewardedAd(i);
                     return;
                 }
